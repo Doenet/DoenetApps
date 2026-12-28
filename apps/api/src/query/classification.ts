@@ -18,6 +18,7 @@ import {
   filterViewableActivity,
   getIsEditor,
 } from "../utils/permissions";
+import { StatusCodes } from "http-status-codes";
 import { InvalidRequestError } from "../utils/error";
 
 export async function getClassificationCategories() {
@@ -313,7 +314,6 @@ export async function getClassifications({
   return formatted;
 }
 
-// TODO: create test
 export async function getClassificationInfo({
   systemId,
   categoryId,
@@ -355,6 +355,15 @@ export async function getClassificationInfo({
     });
 
     const description = classificationInfo.descriptions[0];
+
+    // The classification exists but has no description in the requested
+    // subcategory (e.g., a stale or hand-edited explore URL).
+    if (!description) {
+      throw new InvalidRequestError(
+        "Classification not found in this subcategory.",
+        StatusCodes.NOT_FOUND,
+      );
+    }
 
     return {
       classification: {

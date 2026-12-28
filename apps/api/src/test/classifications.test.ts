@@ -1,9 +1,11 @@
 import { expect, test } from "vitest";
 import { ClassificationCategoryTree } from "../types";
 import { createTestUser } from "./utils";
+import { StatusCodes } from "http-status-codes";
 import {
   addClassification,
   getClassificationCategories,
+  getClassificationInfo,
   getClassifications,
   removeClassification,
   searchPossibleClassifications,
@@ -11,6 +13,8 @@ import {
 import { createContent, updateContent } from "../query/activity";
 import { setContentIsPublic } from "../query/share";
 import { prisma } from "../model";
+import { browseExplore, searchExplore } from "../query/explore";
+import { InvalidRequestError } from "../utils/error";
 
 test("Content classifications can only be edited by activity owner", async () => {
   const { userId } = await createTestUser();
@@ -484,4 +488,46 @@ test("Classifications show as primary, sorted by primary", async () => {
   expect(
     classifications[2].descriptions[0].subCategory.category.system.name,
   ).eq("High school and college math");
+});
+
+test("Classification info for a classification outside the given subcategory is a 404", async () => {
+  // A classification and a subcategory it is described in
+  const { classificationId, subCategoryId } =
+    await prisma.classificationDescriptions.findFirstOrThrow({
+      select: { classificationId: true, subCategoryId: true },
+    });
+
+  // A subcategory the classification is not described in
+  const otherSubCategory =
+    await prisma.classificationSubCategories.findFirstOrThrow({
+      where: { descriptions: { none: { classificationId } } },
+      select: { id: true },
+    });
+
+  const valid = await getClassificationInfo({
+    subCategoryId,
+    classificationId,
+  });
+  expect(valid?.classification?.id).eq(classificationId);
+  expect(valid?.subCategory?.id).eq(subCategoryId);
+
+  const expectNotFound = async (promise: Promise<unknown>) => {
+    const error = await promise.then(
+      () => null,
+      (e) => e,
+    );
+    expect(error).toBeInstanceOf(InvalidRequestError);
+    expect((error as InvalidRequestError).errorCode).eq(StatusCodes.NOT_FOUND);
+  };
+
+  const mismatched = {
+    subCategoryId: otherSubCategory.id,
+    classificationId,
+  };
+
+  await expectNotFound(getClassificationInfo(mismatched));
+  await expectNotFound(browseExplore({ ...mismatched, categories: new Set() }));
+  await expectNotFound(
+    searchExplore({ ...mismatched, query: "a", categories: new Set() }),
+  );
 });
