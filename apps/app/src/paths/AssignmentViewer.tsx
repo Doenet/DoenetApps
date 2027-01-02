@@ -520,6 +520,13 @@ export function AssignmentViewer() {
               state,
             });
             setAttemptNumber(data.attemptNumber);
+          } else {
+            // Answer even with nothing saved, so the viewer is not left waiting.
+            window.postMessage({
+              subject: "SPLICE.getState.response",
+              message_id: event.data.message_id,
+              state: null,
+            });
           }
         } catch (e) {
           console.error("error loading state", e);
