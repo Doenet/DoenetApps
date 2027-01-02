@@ -37,7 +37,7 @@
     "@types/luxon": "^3.7.1",
     "@types/node": "^25.0.10",
     "concurrently": "^9.1.0",
-    "cypress": "^15.10.0",
+    "cypress": "^15.21.2",
     "cypress-axe": "^1.7.0",
     "cypress-file-upload": "^5.0.8",
     "cypress-iframe": "^1.0.1",
